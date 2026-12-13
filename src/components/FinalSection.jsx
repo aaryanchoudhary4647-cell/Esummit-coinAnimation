@@ -6,8 +6,8 @@ export function FinalSection() {
       id="final-cta"
       className="relative flex min-h-screen w-full flex-col justify-between px-6 pt-28 pb-10 sm:px-10"
     >
-      <div className="mx-auto my-auto w-full max-w-6xl">
-        <div className="max-w-2xl rounded-3xl border border-white/12 bg-[#090309]/68 p-8 backdrop-blur-md sm:p-12">
+      <div className="my-auto w-full lg:max-w-[42vw]">
+        <div className="max-w-2xl rounded-3xl border border-white/12 bg-[#090309]/68 p-8 sm:p-12">
           <p className="text-xs font-semibold uppercase tracking-[0.3em] text-pink-400">
             04 &mdash; Summit Destination
           </p>
@@ -24,7 +24,7 @@ export function FinalSection() {
           <div className="mt-8">
             <a
               href="#hero"
-              className="inline-flex items-center gap-3 rounded-full bg-gradient-to-r from-pink-500 to-rose-500 px-8 py-4 text-xs font-semibold uppercase tracking-[0.24em] text-white shadow-[0_0_36px_rgba(255,46,122,0.4)] transition-all hover:scale-[1.02] hover:shadow-[0_0_48px_rgba(255,46,122,0.55)]"
+              className="inline-flex items-center gap-3 rounded-full bg-linear-to-r from-pink-500 to-rose-500 px-8 py-4 text-xs font-semibold uppercase tracking-[0.24em] text-white shadow-[0_0_36px_rgba(255,46,122,0.4)] transition-all hover:scale-[1.02] hover:shadow-[0_0_48px_rgba(255,46,122,0.55)]"
             >
               <span>Claim Your Place</span>
               <span aria-hidden="true">&rarr;</span>

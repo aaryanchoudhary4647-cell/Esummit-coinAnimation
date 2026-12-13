@@ -24,7 +24,7 @@ export function InnovationSection() {
       id="innovation"
       className="relative flex min-h-screen w-full flex-col justify-center px-6 py-24 sm:px-10"
     >
-      <div className="mx-auto w-full max-w-6xl">
+      <div className="w-full lg:max-w-[42vw]">
         <div className="max-w-2xl">
           <p className="text-xs font-semibold uppercase tracking-[0.3em] text-pink-400">
             02 &mdash; Innovation
@@ -40,11 +40,11 @@ export function InnovationSection() {
           </p>
         </div>
 
-        <div className="mt-10 grid gap-5 md:grid-cols-3">
+        <div className="mt-10 grid gap-5 ">
           {PILLARS.map((pillar) => (
             <article
               key={pillar.index}
-              className="rounded-2xl border border-white/12 bg-[#090309]/70 p-6 backdrop-blur-md transition-colors hover:border-pink-500/40"
+              className="rounded-2xl border border-white/12 bg-[#090309]/70 p-6 transition-colors hover:border-pink-500/40"
             >
               <span className="font-display text-xs font-semibold tracking-[0.24em] text-pink-400">
                 {pillar.index}

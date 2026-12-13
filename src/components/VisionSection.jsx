@@ -6,8 +6,8 @@ export function VisionSection() {
       id="vision"
       className="relative flex min-h-screen w-full flex-col justify-center px-6 py-24 sm:px-10"
     >
-      <div className="mx-auto grid w-full max-w-6xl gap-10 lg:grid-cols-12 lg:items-center">
-        <div className="lg:col-span-7">
+      <div className="grid w-full gap-8 lg:max-w-[42vw]">
+        <div className="">
           <p className="text-xs font-semibold uppercase tracking-[0.3em] text-pink-400">
             01 &mdash; The Vision
           </p>
@@ -17,7 +17,7 @@ export function VisionSection() {
           </h2>
         </div>
 
-        <div className="rounded-2xl border border-white/10 bg-[#090309]/68 p-7 backdrop-blur-md lg:col-span-5 sm:p-8">
+        <div className="rounded-2xl border border-white/10 bg-[#090309]/68 p-7 sm:p-8">
           <p className="text-base leading-relaxed text-zinc-200">
             Before momentum becomes visible, it starts as quiet conviction. As value
             compounds across disciplines, raw curiosity takes shape into resilient

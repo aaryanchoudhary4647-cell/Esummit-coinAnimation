@@ -1,17 +1,11 @@
 import React, { Component, Suspense, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { Canvas, invalidate, useFrame, useThree } from '@react-three/fiber';
 import { Environment, Lightformer } from '@react-three/drei';
 import { coinConfig } from '../config/coinConfig';
-import { checkWebGLSupport } from '../hooks/useViewportPreset';
 import { CoinModel } from './CoinModel';
-import { StaircaseBackdropPlane } from './StaircaseBackdropPlane';
+import { SlabPathwayModel } from './SlabPathwayModel';
 
-const _lookAtTarget = new THREE.Vector3();
-
-/**
- * ErrorBoundary so an unexpected Three.js/GLB error never crashes the entire page.
- */
 class SceneErrorBoundary extends Component {
   constructor(props) {
     super(props);
@@ -35,211 +29,59 @@ class SceneErrorBoundary extends Component {
 }
 
 /**
- * Animates the PerspectiveCamera smoothly toward the GSAP-scrubbed camera target ref
- * (position, lookAt target, FOV zoom, and restrained camera roll) with zero React re-renders.
+ * Evaluates exact reference camera pose (8.26, 3.82, 6.00 -> lookAt 0, 1.84, 0, fov 30)
+ * and screen-space viewOffset settling from (0.66, 0.33) -> (0.54, 0.42) over p [0..0.48],
+ * holding completely still from p [0.48..1.00].
+ *
+ * On narrow/portrait viewports, centers the coin horizontally and pulls the camera back
+ * along its look ray so the entire coin and wave remain visible without exposing slab bottoms.
  */
-function CameraRig({ targetCameraRef, restingCamera, lerpSpeed = 5.5, reducedMotion = false }) {
-  const { camera } = useThree();
-  const currentRef = useRef({
-    posX: restingCamera.position[0],
-    posY: restingCamera.position[1],
-    posZ: restingCamera.position[2],
-    targetX: 0,
-    targetY: 0,
-    targetZ: 0,
-    fov: restingCamera.fov,
-    roll: 0,
+function CameraRig({ cameraConfig }) {
+  const { camera, size } = useThree();
+  useFrame(() => {
+    const { width: w, height: h } = size;
+    // Behaves like CSS "cover" on a 16:9 composition, anchored to the bottom
+    const portrait = w < h;
+    const fw = portrait ? w * 2 : Math.max(w, (h * 16) / 9);
+    const fh = (fw * 9) / 16;
+    const x = portrait ? fw * 0.57 - w / 2 : (fw - w) / 2;
+    camera.position.set(...cameraConfig.position);
+    camera.lookAt(...cameraConfig.lookAt);
+    camera.fov = cameraConfig.fov;
+    camera.aspect = fw / (fh * 1.932);
+    camera.setViewOffset(fw, fh * 1.932, x, fh - h, w, h);
+    camera.updateProjectionMatrix();
   });
-
-  // Snap to resting/initial pose on mount or preset change
-  useEffect(() => {
-    const target = targetCameraRef?.current;
-    const init = target || {
-      posX: restingCamera.position[0],
-      posY: restingCamera.position[1],
-      posZ: restingCamera.position[2],
-      targetX: 0,
-      targetY: 0,
-      targetZ: 0,
-      fov: restingCamera.fov,
-      roll: 0,
-    };
-
-    Object.assign(currentRef.current, init);
-    camera.position.set(init.posX, init.posY, init.posZ);
-    _lookAtTarget.set(init.targetX, init.targetY, init.targetZ);
-    camera.lookAt(_lookAtTarget);
-    if (init.roll) camera.rotateZ(init.roll);
-    if ('fov' in camera && Math.abs(camera.fov - init.fov) > 0.001) {
-      camera.fov = init.fov;
-      camera.updateProjectionMatrix();
-    }
-  }, [camera, restingCamera, targetCameraRef]);
-
-  useFrame((_, delta) => {
-    const target = targetCameraRef?.current;
-    if (!target) return;
-
-    const cur = currentRef.current;
-    const safeDelta = Math.min(delta, 0.05);
-
-    if (reducedMotion) {
-      Object.assign(cur, target);
-    } else {
-      cur.posX = THREE.MathUtils.damp(cur.posX, target.posX, lerpSpeed, safeDelta);
-      cur.posY = THREE.MathUtils.damp(cur.posY, target.posY, lerpSpeed, safeDelta);
-      cur.posZ = THREE.MathUtils.damp(cur.posZ, target.posZ, lerpSpeed, safeDelta);
-      cur.targetX = THREE.MathUtils.damp(cur.targetX, target.targetX, lerpSpeed, safeDelta);
-      cur.targetY = THREE.MathUtils.damp(cur.targetY, target.targetY, lerpSpeed, safeDelta);
-      cur.targetZ = THREE.MathUtils.damp(cur.targetZ, target.targetZ, lerpSpeed, safeDelta);
-      cur.fov = THREE.MathUtils.damp(cur.fov, target.fov, lerpSpeed, safeDelta);
-      cur.roll = THREE.MathUtils.damp(cur.roll, target.roll, lerpSpeed, safeDelta);
-    }
-
-    camera.position.set(cur.posX, cur.posY, cur.posZ);
-    _lookAtTarget.set(cur.targetX, cur.targetY, cur.targetZ);
-    camera.lookAt(_lookAtTarget);
-
-    if (Math.abs(cur.roll) > 1e-5) {
-      camera.rotateZ(cur.roll);
-    }
-
-    if ('fov' in camera && Math.abs(camera.fov - cur.fov) > 0.002) {
-      camera.fov = cur.fov;
-      camera.updateProjectionMatrix();
-    }
-  });
-
   return null;
 }
 
-/**
- * Controlled studio lighting rig + rich 1-frame procedural environment reflection dome
- * so the polished silver coin displays crisp highlights, clear shadows, and legible
- * engraved lettering without washing out the background or using shadow maps.
- */
-function MetallicLighting({ lighting }) {
+function SceneLighting() {
   return (
     <>
-      <ambientLight intensity={lighting.ambientIntensity} color="#d8e0ef" />
-
-      {/* A. Key Light — illuminates front face & raised lettering */}
-      <directionalLight
-        position={lighting.keyLight.position}
-        intensity={lighting.keyLight.intensity}
-        color={lighting.keyLight.color}
-      />
-
-      {/* Grazing Relief Light — skims across the surface to reveal engraved details */}
-      {lighting.grazingLight && (
-        <directionalLight
-          position={lighting.grazingLight.position}
-          intensity={lighting.grazingLight.intensity}
-          color={lighting.grazingLight.color}
-        />
-      )}
-
-      {/* B. Fill Light — preserves shadow-side details */}
-      {lighting.fillLight && (
-        <directionalLight
-          position={lighting.fillLight.position}
-          intensity={lighting.fillLight.intensity}
-          color={lighting.fillLight.color}
-        />
-      )}
-
-      {/* C. Rim Lights — sharp metallic edge outline + subtle magenta staircase bounce */}
-      {lighting.rimLight && (
-        <directionalLight
-          position={lighting.rimLight.position}
-          intensity={lighting.rimLight.intensity}
-          color={lighting.rimLight.color}
-        />
-      )}
-
-      <pointLight
-        position={lighting.magentaRimLight.position}
-        intensity={lighting.magentaRimLight.intensity}
-        color={lighting.magentaRimLight.color}
-        distance={20}
-        decay={1.4}
-      />
-
-      {/* D. Studio Environment Map — broad mid-tone silver fill + crisp specular strips */}
-      <Environment resolution={256} frames={1}>
-        {/* Soft studio enclosure so high-metalness surfaces reflect rich silver instead of black */}
-        <mesh scale={30}>
+      <ambientLight intensity={0.6} />
+      <directionalLight position={[8, 6, 2]} intensity={3} />
+      <directionalLight position={[-3, 1, -6]} intensity={1} color="#ff5a8c" />
+      <Environment resolution={128} frames={1}>
+        <mesh scale={50}>
           <sphereGeometry args={[1, 16, 12]} />
-          <meshBasicMaterial color="#2c3240" side={THREE.BackSide} />
+          <meshBasicMaterial color="#77606a" side={THREE.BackSide} />
         </mesh>
-
-        {/* Overhead softbox */}
-        <Lightformer
-          form="rect"
-          intensity={3.6}
-          color="#ffffff"
-          position={[0, 7, 3]}
-          rotation={[Math.PI / 2.6, 0, 0]}
-          scale={[10, 5, 1]}
-        />
-
-        {/* Front-left key reflection strip */}
-        <Lightformer
-          form="rect"
-          intensity={3.4}
-          color="#f4f8ff"
-          position={[-6, 3, 6]}
-          scale={[5, 8, 1]}
-          target={[0, 0, 0]}
-        />
-
-        {/* Front-right fill reflection panel */}
-        <Lightformer
-          form="rect"
-          intensity={2.0}
-          color="#d5dff2"
-          position={[6, 1, 5]}
-          scale={[6, 7, 1]}
-          target={[0, 0, 0]}
-        />
-
-        {/* Top-edge specular ring */}
-        <Lightformer
-          form="ring"
-          intensity={2.2}
-          color="#ffffff"
-          position={[0, 5, -4]}
-          rotation={[Math.PI / 2, 0, 0]}
-          scale={7}
-        />
-
-        {/* Subtle magenta staircase bounce along lower rim */}
-        <Lightformer
-          form="rect"
-          intensity={2.4}
-          color="#ff2e7a"
-          position={[3, -5, 2]}
-          scale={[10, 3, 1]}
-          target={[0, 0, 0]}
-        />
+        <Lightformer intensity={2.5} position={[6, 5, 4]} scale={[7, 5, 1]} target={[0, 1.8, 0]} />
+        <Lightformer intensity={1.4} position={[5, 1, -6]} scale={[5, 6, 1]} target={[0, 1.8, 0]} />
+        <Lightformer intensity={0.6} color="#ff5a8c" position={[2, -4, 3]} scale={[9, 3, 1]} target={[0, 1.8, 0]} />
       </Environment>
     </>
   );
 }
 
-/**
- * Fires once all Suspense-suspended assets (GLB + staircase texture) have mounted.
- */
 function SceneReadyNotifier({ onReady }) {
   useEffect(() => {
     onReady?.();
+    invalidate();
   }, [onReady]);
   return null;
 }
 
-/**
- * Graceful fallback badge if WebGL is unavailable on the user's device.
- */
 function WebGLFallbackNotice() {
   return (
     <div className="pointer-events-none fixed bottom-6 right-6 z-10 rounded-full border border-pink-500/30 bg-black/60 px-4 py-2 text-xs tracking-wider text-pink-200/80 backdrop-blur-md">
@@ -249,19 +91,13 @@ function WebGLFallbackNotice() {
 }
 
 /**
- * Fixed full-viewport React Three Fiber Canvas hosting both the staircase backdrop
- * plane and the 3D rolling silver coin under one unified cinematic camera.
+ * Fixed full-viewport React Three Fiber Canvas hosting the stationary silver coin
+ * and vertical-wave black/neon-pink staircase under one unified camera.
  */
 export function CoinCanvas({
   config = coinConfig,
-  preset,
   dpr,
-  viewportWidth,
-  viewportHeight,
   progressRef,
-  targetProgressRef,
-  targetCameraRef,
-  reducedMotion = false,
   webglSupported = true,
   onFallback,
   onReady,
@@ -291,46 +127,33 @@ export function CoinCanvas({
         <Canvas
           dpr={dpr}
           shadows={false}
+          frameloop="demand"
           camera={{
-            position: preset.camera.position,
-            fov: preset.camera.fov,
+            position: config.camera.position,
+            fov: config.camera.fov,
             near: 0.1,
-            far: 50,
+            far: 80,
           }}
           gl={{
             antialias: true,
             alpha: true,
             powerPreference: 'high-performance',
             toneMapping: THREE.ACESFilmicToneMapping,
-            toneMappingExposure: 1.08,
+            toneMappingExposure: 1.05,
           }}
           style={{ pointerEvents: 'none' }}
         >
-          <CameraRig
-            targetCameraRef={targetCameraRef}
-            restingCamera={preset.camera}
-            lerpSpeed={config.cameraAnimation?.lerpSpeed ?? 5.5}
-            reducedMotion={reducedMotion}
-          />
 
-          <MetallicLighting lighting={config.lighting} />
+          <CameraRig cameraConfig={config.camera} />
+
+          <SceneLighting />
 
           <Suspense fallback={null}>
-            <StaircaseBackdropPlane
-              config={config}
-              preset={preset}
-              viewportWidth={viewportWidth}
-              viewportHeight={viewportHeight}
-            />
+            <SlabPathwayModel config={config} progressRef={progressRef} />
 
             <CoinModel
               config={config}
-              preset={preset}
-              viewportWidth={viewportWidth}
-              viewportHeight={viewportHeight}
               progressRef={progressRef}
-              targetProgressRef={targetProgressRef}
-              reducedMotion={reducedMotion}
             />
 
             <SceneReadyNotifier onReady={onReady} />

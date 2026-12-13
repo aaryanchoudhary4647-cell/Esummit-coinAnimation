@@ -78,8 +78,13 @@ export function useViewportPreset(config = coinConfig) {
 
   return useMemo(() => {
     const breakpointKey = getBreakpointKey(viewport.width);
-    const preset = config.presets[breakpointKey] || config.presets.desktop;
-    const dpr = config.performance.dpr[breakpointKey] || [1, 1.5];
+    const preset =
+      config.presets?.[breakpointKey] ||
+      config.presets?.desktop || {
+        camera: config.camera,
+        coin: { scale: 1 },
+      };
+    const dpr = config.performance?.dpr?.[breakpointKey] || [1, 1.5];
 
     return {
       width: viewport.width,

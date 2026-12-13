@@ -1,72 +1,22 @@
 import React from 'react';
-import { coinConfig } from '../config/coinConfig';
-import { computeBackgroundRect } from '../utils/coinPath';
 
-/**
- * LAYER 1 — DARK BURGUNDY NEGATIVE SPACE & WEBGL-UNAVAILABLE STATIC FALLBACK
- *
- * When WebGL is active, StaircaseBackdropPlane renders staircase-bg.webp inside the
- * unified 3D camera frustum above this dark burgundy void so camera zooms, pans, and
- * perspective shifts transform both staircase and coin in lockstep.
- * When WebGL is unavailable, this component renders the static staircase image directly.
- */
-export function CoinBackground({
-  backgroundUrl = coinConfig.assets.backgroundUrl,
-  imageAspect = coinConfig.assets.backgroundAspect,
-  viewportWidth = 1440,
-  viewportHeight = 900,
-  objectPosition = '50% 54%',
-  backgroundScale = 0.78,
-  fit = 'contain',
-  backgroundOpacity = coinConfig.animation.backgroundOpacity,
-  showStaticImage = false,
-}) {
-  const rect = showStaticImage
-    ? computeBackgroundRect({
-        viewportWidth,
-        viewportHeight,
-        imageAspect,
-        objectPosition,
-        fit,
-        backgroundScale,
-      })
-    : null;
+const band = (stops) => `linear-gradient(135deg, transparent ${stops})`;
 
+/** Static CSS backdrop with diagonal light streaks (costs nothing per frame). */
+export function CoinBackground() {
   return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#050205]"
-    >
-      {/* Rich dark burgundy negative space surrounding the zoomed-out staircase */}
-      <div
-        className="absolute inset-0"
+    <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
+      style={{ background: 'radial-gradient(ellipse 42% 30% at 60% 66%, rgba(200,0,64,.5), transparent 75%), radial-gradient(ellipse 90% 60% at 60% 85%, #3a0016 0%, #110006 50%, #030001 100%)' }}>
+      <div className="absolute left-0 top-0 h-[70vh] w-[40vw]"
         style={{
-          background:
-            'radial-gradient(ellipse 88% 72% at 50% 56%, rgba(44, 4, 20, 0.48) 0%, rgba(15, 2, 8, 0.85) 56%, #050205 100%)',
-        }}
-      />
-
-      {showStaticImage && rect && (
-        <img
-          src={backgroundUrl}
-          alt=""
-          decoding="async"
-          fetchPriority="high"
-          draggable={false}
-          className="absolute select-none object-fill"
-          style={{
-            left: `${rect.left}px`,
-            top: `${rect.top}px`,
-            width: `${rect.width}px`,
-            height: `${rect.height}px`,
-            opacity: backgroundOpacity,
-            maskImage:
-              'radial-gradient(ellipse 68% 64% at 50% 54%, rgba(0,0,0,1) 62%, rgba(0,0,0,0) 100%)',
-            WebkitMaskImage:
-              'radial-gradient(ellipse 68% 64% at 50% 54%, rgba(0,0,0,1) 62%, rgba(0,0,0,0) 100%)',
-          }}
-        />
-      )}
+          background: band('18%, rgba(120,0,42,.45) 22%, transparent 23%, rgba(90,0,32,.3) 27%, rgba(255,16,96,.85) 33%, transparent 33.3%, transparent 44%, rgba(225,0,80,.65) 51%, transparent 51.3%'),
+          maskImage: 'radial-gradient(ellipse at top left, #000 45%, transparent 75%)',
+        }} />
+      <div className="absolute right-0 top-0 h-[55vh] w-[28vw]"
+        style={{
+          background: band('38%, rgba(150,0,55,.35) 46%, transparent 46.3%, transparent 58%, rgba(120,0,45,.28) 63%, transparent 63.3%'),
+          maskImage: 'radial-gradient(ellipse at top right, #000 40%, transparent 75%)',
+        }} />
     </div>
   );
 }

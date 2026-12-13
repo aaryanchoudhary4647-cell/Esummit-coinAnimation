@@ -16,7 +16,7 @@ export function ImpactSection() {
       id="impact"
       className="relative flex min-h-screen w-full flex-col justify-center px-6 py-24 sm:px-10"
     >
-      <div className="mx-auto w-full max-w-6xl">
+      <div className="w-full lg:max-w-[42vw]">
         <div className="max-w-2xl">
           <p className="text-xs font-semibold uppercase tracking-[0.3em] text-pink-400">
             03 &mdash; Measurable Impact
@@ -32,11 +32,11 @@ export function ImpactSection() {
           </p>
         </div>
 
-        <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 ">
           {IMPACT_METRICS.map((metric) => (
             <div
               key={metric.label}
-              className="rounded-2xl border border-white/12 bg-[#090309]/70 p-6 backdrop-blur-md"
+              className="rounded-2xl border border-white/12 bg-[#090309]/70 p-6"
             >
               <div className="font-display text-3xl font-semibold tracking-tight text-white sm:text-4xl">
                 {metric.value}

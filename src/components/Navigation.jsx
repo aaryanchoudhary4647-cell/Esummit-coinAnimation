@@ -9,7 +9,7 @@ const NAV_ITEMS = [
 
 export function Navigation() {
   return (
-    <header className="fixed inset-x-0 top-0 z-30 border-b border-white/[0.06] bg-[#050205]/45 backdrop-blur-md">
+    <header className="fixed inset-x-0 top-0 z-30 border-b border-white/[0.06] bg-[#050205]/85">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6 sm:px-10">
         <a
           href="#hero"
