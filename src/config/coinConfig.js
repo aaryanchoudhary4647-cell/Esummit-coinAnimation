@@ -4,7 +4,7 @@
 export const coinConfig = {
   assets: {
     modelUrl: '/assets/silver-coin.glb',
-    slabPathUrl: '/assets/undulating-neon-stair-path.glb',
+    slabPathUrl: '/assets/neon-wave-path.glb',
   },
 
   breakpoints: {

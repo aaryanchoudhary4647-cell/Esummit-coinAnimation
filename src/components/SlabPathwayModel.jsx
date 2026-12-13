@@ -1,10 +1,13 @@
-import React, { useRef } from 'react';
+import React, { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
+import { useGLTF } from '@react-three/drei';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { coinConfig } from '../config/coinConfig';
 import { clamp, surfaceY } from '../utils/slabPath';
 
-const COUNT = 106;
-const PITCH = 0.343;
+useGLTF.preload(coinConfig.assets.slabPathUrl);
+
 const m = new THREE.Matrix4();
 
 const slabVert = `
@@ -49,7 +52,20 @@ void main(){
 }`;
 
 /** Neon stairs: two instanced draw calls, no lights or post-processing. */
-export function SlabPathwayModel({ progressRef }) {
+export function SlabPathwayModel({ config = coinConfig, progressRef }) {
+  const { scene } = useGLTF(config.assets.slabPathUrl);
+  // Slab shape and spacing come from the model
+  const { geometry, zs } = useMemo(() => {
+    const slabs = [];
+    scene.traverse((o) => { if (/^Slab_\d+$/.test(o.name)) slabs.push(o); });
+    const parts = [];
+    slabs[0].traverse((o) => { if (o.isMesh) parts.push(o.geometry.clone()); });
+    return {
+      geometry: mergeGeometries(parts).translate(0, 8, 0), // the shader expects a centred slab
+      zs: slabs.map((s) => s.position.z),
+    };
+  }, [scene]);
+
   const group = useRef(null);
   const solid = useRef(null);
   const halo = useRef(null);
@@ -57,8 +73,8 @@ export function SlabPathwayModel({ progressRef }) {
   useFrame(() => {
     const p = clamp(progressRef?.current ?? 0, 0, 1);
 
-    for (let i = 0; i < COUNT; i++) {
-      const z = (i - 64) * PITCH;
+    for (let i = 0; i < zs.length; i++) {
+      const z = zs[i];
       const y = surfaceY(z, p);
       solid.current.setMatrixAt(i, m.makeTranslation(0, y - 8, z));
       halo.current.setMatrixAt(i, m.makeTranslation(0, y + 1.0, z));
@@ -69,11 +85,10 @@ export function SlabPathwayModel({ progressRef }) {
 
   return (
     <group ref={group}>
-      <instancedMesh ref={solid} args={[null, null, COUNT]} frustumCulled={false}>
-        <boxGeometry args={[5.4, 16, 0.24]} />
+      <instancedMesh ref={solid} args={[geometry, null, zs.length]} frustumCulled={false}>
         <shaderMaterial vertexShader={slabVert} fragmentShader={slabFrag} />
       </instancedMesh>
-      <instancedMesh ref={halo} args={[null, null, COUNT]} frustumCulled={false}>
+      <instancedMesh ref={halo} args={[null, null, zs.length]} frustumCulled={false}>
         <planeGeometry args={[5.4, 2.0]} />
         <shaderMaterial
           vertexShader={haloVert}
